@@ -1,0 +1,52 @@
+# ============================================================
+# .gitignore — Yasa Christian Portfolio
+# ============================================================
+
+# Raw source assets and uncompressed drafts (not used in production)
+yasa-assets/
+
+# Large video demos and screen recordings
+*.mp4
+*.mov
+*.webm
+*.avi
+*.mkv
+*.wmv
+*.flv
+
+# Large raw archives & design source files
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+*.psd
+*.ai
+*.sketch
+
+# Operating System metadata
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+
+# Editor & IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# Local tooling & caches
+.claude/
+.playwright-mcp/
+.ignore
+/graft/
+node_modules/
+*.log

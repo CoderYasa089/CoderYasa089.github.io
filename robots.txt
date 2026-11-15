@@ -1,0 +1,6 @@
+User-agent: *
+Disallow:
+
+# Note: robots.txt is a crawl hint only.
+# It does not hide content from determined scrapers.
+# This portfolio is intentionally public.
