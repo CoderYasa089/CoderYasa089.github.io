@@ -13,6 +13,75 @@
 </head>
 <body>
 
+  <!-- PAGE INTRO LOADER -->
+  <div id="page-loader" aria-hidden="true" role="presentation">
+    <div class="loader-logo">Y<span>C</span></div>
+    <div class="loader-bar-track">
+      <div class="loader-bar-fill" id="loader-bar"></div>
+    </div>
+    <div class="loader-counter" id="loader-counter">000</div>
+  </div>
+
+  <!-- FULL-SCREEN NAV OVERLAY -->
+  <div id="nav-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu" hidden>
+    <button class="overlay-close" id="overlay-close" aria-label="Close menu">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+    <ul class="overlay-nav-links" role="list">
+      <li><a href="#featured">Work</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#education">Education</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="overlay-socials">
+      <a href="https://github.com/CoderYasa089" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://www.linkedin.com/in/yasa-christian089" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+  </div>
+
+  <!-- CONTACT MODAL -->
+  <div id="contact-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close" aria-label="Close contact form">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+      <div id="modal-form-wrap">
+        <h3 id="modal-title">Get in Touch</h3>
+        <p class="modal-sub">I'll reply via LinkedIn or email, usually within a day or two.</p>
+        <form class="modal-form" id="contact-form" novalidate>
+          <div class="modal-field">
+            <label for="cf-name">Name</label>
+            <input type="text" id="cf-name" name="name" placeholder="Your name" autocomplete="name" required>
+          </div>
+          <div class="modal-field">
+            <label for="cf-email">Email</label>
+            <input type="email" id="cf-email" name="email" placeholder="your@email.com" autocomplete="email" required>
+          </div>
+          <div class="modal-field">
+            <label for="cf-message">Message</label>
+            <textarea id="cf-message" name="message" placeholder="What would you like to discuss?" required></textarea>
+          </div>
+          <div class="modal-actions">
+            <button type="submit" class="modal-submit">Send Message</button>
+          </div>
+        </form>
+      </div>
+      <div class="modal-success" id="modal-success" aria-live="polite">
+        <div class="modal-success-icon">✓</div>
+        <h3>Message copied!</h3>
+        <p class="modal-sub" style="margin-bottom:0">Your message has been copied to clipboard. Send it to <strong>yasachristian.enclosure267@passinbox.com</strong> or reach out on LinkedIn.</p>
+        <button class="btn-pill" id="modal-success-close" style="margin-top:0.5rem">Close</button>
+      </div>
+    </div>
+  </div>
+
   <a href="#hero" class="skip-link">Skip to main content</a>
 
   <!-- NAV -->
@@ -29,6 +98,7 @@
         <li role="listitem"><a href="#contact">Contact</a></li>
       </ul>
       <div class="nav-actions">
+        <span id="nav-clock" aria-label="Current time" aria-live="off"></span>
         <button id="theme-toggle" class="theme-toggle" aria-label="Switch to light mode">
           <!-- Sun icon -->
           <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -47,7 +117,7 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
         </button>
-        <button id="nav-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false">
+        <button id="nav-toggle" class="hamburger" aria-label="Open navigation menu" aria-expanded="false" aria-controls="nav-overlay">
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <line x1="3" y1="6" x2="21" y2="6"/>
             <line x1="3" y1="12" x2="21" y2="12"/>
@@ -456,7 +526,7 @@
           <li class="cert-item reveal">
             <span class="cert-icon">🏅</span>
             <div>
-              <a href="https://learn.microsoft.com/en-us/users/coderyasa089/credentials/519fc1d87406a9e1" target="_blank" rel="noopener noreferrer" class="cert-name accent-link">Microsoft Certified: Azure AI Fundamentals (AI-901)</a>
+              <a href="https://learn.microsoft.com/en-us/users/coderyasa089/credentials/519fc1d87406a9e1" target="_blank" rel="noopener noreferrer" class="cert-name accent-link">Microsoft Certified: Azure AI Fundamentals (AI-900)</a>
               <p class="cert-issuer muted-text">Microsoft · AI workloads, Generative AI, AI agents, Azure AI Foundry, Responsible AI</p>
             </div>
           </li>
@@ -557,7 +627,7 @@
         <h2>Get in Touch</h2>
         <p class="contact-note muted-text">The best way to reach me right now is via LinkedIn or email.</p>
         <div class="contact-actions">
-          <a href="mailto:yasachristian.enclosure267@passinbox.com" class="btn-accent">Send an Email</a>
+          <button class="btn-accent" id="open-contact-modal">Send a Message</button>
           <div class="contact-links">
             <a href="https://www.linkedin.com/in/yasa-christian089" target="_blank" rel="noopener noreferrer" class="btn-pill">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -579,8 +649,44 @@
 
   </main>
 
+  <!-- STATS STRIP -->
+  <section id="stats-strip" aria-label="Quick stats">
+    <div class="stats-inner">
+      <div class="stat-item reveal">
+        <div class="stat-number" data-target="3" data-suffix="+">0</div>
+        <div class="stat-label">Projects Built</div>
+      </div>
+      <div class="stat-item reveal">
+        <div class="stat-number" data-target="14" data-suffix="d">0</div>
+        <div class="stat-label">Internship</div>
+      </div>
+      <div class="stat-item reveal">
+        <div class="stat-number" data-target="4" data-suffix="+">0</div>
+        <div class="stat-label">Certifications</div>
+      </div>
+      <div class="stat-item reveal">
+        <div class="stat-number" data-target="6" data-suffix="+">0</div>
+        <div class="stat-label">Tech Domains</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PILL BAND -->
+  <div id="pill-band" aria-hidden="true">
+    <div class="pill-band-inner">
+      <span class="pill-band-item">AI</span>
+      <span class="pill-band-arrow">→</span>
+      <span class="pill-band-item">IoT</span>
+      <span class="pill-band-arrow">→</span>
+      <span class="pill-band-item">Cloud</span>
+      <span class="pill-band-arrow">→</span>
+      <span class="pill-band-item">Code</span>
+    </div>
+  </div>
+
   <!-- FOOTER -->
   <footer role="contentinfo">
+    <div class="footer-watermark" aria-hidden="true">YC</div>
     <p>© <span id="footer-year"></span> Yasa Christian · Built with HTML, CSS &amp; JavaScript</p>
   </footer>
 
@@ -596,5 +702,19 @@
   </div>
 
   <script src="main.js" defer></script>
+
+  <!-- Lenis smooth scroll -->
+  <script type="importmap">
+    { "imports": { "lenis": "https://unpkg.com/lenis@1.3.23/dist/lenis.mjs" } }
+  </script>
+  <script type="module">
+    import Lenis from 'lenis';
+    window.__lenis__ = new Lenis({ smoothWheel: true });
+    function raf(t) { window.__lenis__.raf(t); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+    // expose stop/start for main.js
+    window.lenisStop  = () => window.__lenis__.stop();
+    window.lenisStart = () => window.__lenis__.start();
+  </script>
 </body>
 </html>

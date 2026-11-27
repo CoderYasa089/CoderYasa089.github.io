@@ -1,21 +1,72 @@
 /**
  * main.js — Yasa Christian Portfolio
- * Plain vanilla JS, no external dependencies, zero build step.
+ * Plain vanilla JS, no external dependencies (Lenis loaded via ESM module in HTML).
+ * Features: Theme toggle, Lenis scroll-lock helpers, page loader, full-screen nav overlay,
+ * live clock, staggered scroll reveals, spring hover, contact modal, count-up stats,
+ * lightbox, active nav tracking, scroll indicator, footer year.
  */
 
 /* =========================================================
    HELPERS & ACCESSIBILITY
    ========================================================= */
 
-/** Returns true when the visitor prefers reduced motion */
 const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Scroll behaviour respecting visitor motion preference */
-const getScrollBehavior = () => (prefersReducedMotion() ? 'instant' : 'smooth');
+/** Scroll-lock helpers — delegates to Lenis when available, falls back to overflow */
+function scrollLock() {
+  if (window.lenisStop) window.lenisStop();
+  document.body.style.overflow = 'hidden';
+}
+function scrollUnlock() {
+  if (window.lenisStart) window.lenisStart();
+  document.body.style.overflow = '';
+}
 
 /* =========================================================
-   1. THEME TOGGLE (Day / Night with LocalStorage & OS Sync)
+   1. PAGE INTRO LOADER (000 → 100 counter, slides up)
+   ========================================================= */
+function initLoader() {
+  const loader  = document.getElementById('page-loader');
+  const counter = document.getElementById('loader-counter');
+  const bar     = document.getElementById('loader-bar');
+  if (!loader) return;
+
+  // Lock scroll while loading
+  scrollLock();
+
+  if (prefersReducedMotion()) {
+    loader.classList.add('loader-out');
+    loader.addEventListener('transitionend', () => loader.remove(), { once: true });
+    scrollUnlock();
+    return;
+  }
+
+  let count = 0;
+  const duration = 1400; // ms total
+  const interval = duration / 100;
+
+  const tick = setInterval(() => {
+    count++;
+    counter.textContent = String(count).padStart(3, '0');
+    if (bar) bar.style.width = count + '%';
+
+    if (count >= 100) {
+      clearInterval(tick);
+      // slight pause then slide out
+      setTimeout(() => {
+        loader.classList.add('loader-out');
+        scrollUnlock();
+        loader.addEventListener('transitionend', () => {
+          loader.setAttribute('hidden', '');
+        }, { once: true });
+      }, 180);
+    }
+  }, interval);
+}
+
+/* =========================================================
+   2. THEME TOGGLE (Day / Night with LocalStorage & OS Sync)
    ========================================================= */
 function initTheme() {
   const html   = document.documentElement;
@@ -28,18 +79,13 @@ function initTheme() {
     } else {
       html.removeAttribute('data-theme');
     }
-
     if (btn) {
       const isLight = theme === 'light';
       btn.classList.toggle('is-light', isLight);
-      btn.setAttribute(
-        'aria-label',
-        isLight ? 'Switch to dark mode' : 'Switch to light mode'
-      );
+      btn.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
     }
   }
 
-  // Initial theme resolution
   if (stored) {
     applyTheme(stored);
   } else {
@@ -47,15 +93,11 @@ function initTheme() {
     applyTheme(prefersDark ? null : 'light');
   }
 
-  // Listen to live OS preference changes (if user hasn't explicitly set a preference)
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-    if (!localStorage.getItem('theme')) {
-      applyTheme(e.matches ? null : 'light');
-    }
+    if (!localStorage.getItem('theme')) applyTheme(e.matches ? null : 'light');
   });
 
   if (!btn) return;
-
   btn.addEventListener('click', () => {
     const currentlyLight = html.getAttribute('data-theme') === 'light';
     const next = currentlyLight ? null : 'light';
@@ -65,7 +107,25 @@ function initTheme() {
 }
 
 /* =========================================================
-   2. ACTIVE NAV LINK TRACKING (IntersectionObserver)
+   3. LIVE CLOCK CHIP
+   ========================================================= */
+function initClock() {
+  const el = document.getElementById('nav-clock');
+  if (!el) return;
+
+  function update() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    el.textContent = `${h}:${m}`;
+  }
+
+  update();
+  setInterval(update, 10000); // refresh every 10s
+}
+
+/* =========================================================
+   4. ACTIVE NAV LINK TRACKING (IntersectionObserver)
    ========================================================= */
 function initActiveNav() {
   const nav = document.getElementById('nav');
@@ -82,7 +142,6 @@ function initActiveNav() {
     if (link) linkMap[id] = link;
   });
 
-  // rootMargin offset accounts for fixed navbar (64px) + comfortable reading zone
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
@@ -90,10 +149,7 @@ function initActiveNav() {
       const activeLink = linkMap[entry.target.id];
       if (activeLink) activeLink.classList.add('active');
     });
-  }, {
-    rootMargin: '-80px 0px -70% 0px',
-    threshold: 0
-  });
+  }, { rootMargin: '-80px 0px -70% 0px', threshold: 0 });
 
   sectionIds.forEach(id => {
     const section = document.getElementById(id);
@@ -102,7 +158,7 @@ function initActiveNav() {
 }
 
 /* =========================================================
-   3. HERO SCROLL INDICATOR
+   5. HERO SCROLL INDICATOR
    ========================================================= */
 function initScrollIndicator() {
   const indicator = document.querySelector('.scroll-indicator');
@@ -117,101 +173,167 @@ function initScrollIndicator() {
 }
 
 /* =========================================================
-   4. MOBILE NAVIGATION (Hamburger & Focus Trap)
+   6. FULL-SCREEN NAV OVERLAY
    ========================================================= */
-function initMobileNav() {
-  const nav    = document.getElementById('nav');
-  const toggle = document.getElementById('nav-toggle');
-  if (!nav || !toggle) return;
+function initNavOverlay() {
+  const toggle   = document.getElementById('nav-toggle');
+  const overlay  = document.getElementById('nav-overlay');
+  const closeBtn = document.getElementById('overlay-close');
+  if (!toggle || !overlay) return;
 
-  function getFocusable() {
-    return Array.from(nav.querySelectorAll(
-      'a[href], button, [tabindex]:not([tabindex="-1"])'
-    )).filter(el => !el.disabled && el.offsetParent !== null);
-  }
+  let isOpen = false;
 
-  function openNav() {
-    nav.classList.add('nav-open');
+  function openOverlay() {
+    isOpen = true;
+    overlay.removeAttribute('hidden');
+    // rAF ensures hidden removal is painted before transition starts
+    requestAnimationFrame(() => {
+      overlay.classList.add('overlay-open');
+    });
     toggle.setAttribute('aria-expanded', 'true');
+    scrollLock();
+    // Focus first link
+    const firstLink = overlay.querySelector('a, button');
+    if (firstLink) setTimeout(() => firstLink.focus(), 320);
   }
 
-  function closeNav() {
-    nav.classList.remove('nav-open');
+  function closeOverlay() {
+    isOpen = false;
+    overlay.classList.remove('overlay-open');
     toggle.setAttribute('aria-expanded', 'false');
+    scrollUnlock();
+    overlay.addEventListener('transitionend', () => {
+      if (!isOpen) overlay.setAttribute('hidden', '');
+    }, { once: true });
+    toggle.focus();
   }
 
-  toggle.addEventListener('click', (e) => {
-    e.stopPropagation();
-    nav.classList.contains('nav-open') ? closeNav() : openNav();
+  toggle.addEventListener('click', () => isOpen ? closeOverlay() : openOverlay());
+  if (closeBtn) closeBtn.addEventListener('click', closeOverlay);
+
+  // Close on overlay link click
+  overlay.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', () => {
+      closeOverlay();
+    });
   });
 
-  // Close when clicking any nav link
-  nav.querySelectorAll('.nav-links a').forEach(link => {
-    link.addEventListener('click', closeNav);
+  // Escape key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isOpen) closeOverlay();
   });
 
-  // Close on outside click
-  document.addEventListener('click', e => {
-    if (nav.classList.contains('nav-open') && !nav.contains(e.target)) {
-      closeNav();
-    }
-  });
-
-  // Keyboard navigation & accessibility trap
-  nav.addEventListener('keydown', e => {
-    if (!nav.classList.contains('nav-open')) return;
-
-    if (e.key === 'Escape') {
-      closeNav();
-      toggle.focus();
-      return;
-    }
-
-    if (e.key === 'Tab') {
-      const focusable = getFocusable();
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last  = focusable[focusable.length - 1];
-
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+  // Focus trap inside overlay
+  overlay.addEventListener('keydown', e => {
+    if (!isOpen || e.key !== 'Tab') return;
+    const focusable = Array.from(overlay.querySelectorAll('a, button, [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last  = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
     }
   });
 }
 
 /* =========================================================
-   5. SMOOTH SCROLL FOR IN-PAGE ANCHORS
+   7. SMOOTH SCROLL FOR IN-PAGE ANCHORS (via Lenis / native)
    ========================================================= */
 function initSmoothScroll() {
   document.querySelectorAll('a[href^="#"]').forEach(link => {
     link.addEventListener('click', e => {
       const href = link.getAttribute('href');
       if (href === '#' || href === '') return;
-      const targetId = href.slice(1);
-      const target = document.getElementById(targetId);
+      const target = document.getElementById(href.slice(1));
       if (!target) return;
 
       e.preventDefault();
-      target.scrollIntoView({
-        behavior: getScrollBehavior(),
-        block: 'start'
-      });
 
-      // Update URL hash without jumping
-      if (history.pushState) {
-        history.pushState(null, '', href);
+      if (window.__lenis__) {
+        window.__lenis__.scrollTo(target, { offset: -80 });
+      } else {
+        target.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth', block: 'start' });
       }
+
+      if (history.pushState) history.pushState(null, '', href);
     });
   });
 }
 
 /* =========================================================
-   6. LIGHTBOX FOR CASE STUDY IMAGES & DIAGRAMS
+   8. CONTACT MODAL
+   ========================================================= */
+function initContactModal() {
+  const modal      = document.getElementById('contact-modal');
+  const openBtn    = document.getElementById('open-contact-modal');
+  const closeBtn   = document.getElementById('modal-close');
+  const form       = document.getElementById('contact-form');
+  const successEl  = document.getElementById('modal-success');
+  const successClose = document.getElementById('modal-success-close');
+  if (!modal) return;
+
+  let lastActive = null;
+
+  function openModal() {
+    lastActive = document.activeElement;
+    modal.removeAttribute('hidden');
+    requestAnimationFrame(() => modal.classList.add('modal-open'));
+    scrollLock();
+    setTimeout(() => {
+      const first = modal.querySelector('input, textarea, button');
+      if (first) first.focus();
+    }, 300);
+  }
+
+  function closeModal() {
+    modal.classList.remove('modal-open');
+    scrollUnlock();
+    // Reset form state
+    if (form) form.reset();
+    if (successEl) successEl.classList.remove('visible');
+    const formWrap = document.getElementById('modal-form-wrap');
+    if (formWrap) formWrap.style.display = '';
+    modal.addEventListener('transitionend', () => modal.setAttribute('hidden', ''), { once: true });
+    if (lastActive && typeof lastActive.focus === 'function') lastActive.focus();
+  }
+
+  if (openBtn) openBtn.addEventListener('click', openModal);
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (successClose) successClose.addEventListener('click', closeModal);
+
+  // Click outside modal card
+  modal.addEventListener('click', e => {
+    if (e.target === modal) closeModal();
+  });
+
+  // Escape key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modal.classList.contains('modal-open')) closeModal();
+  });
+
+  // Form submit — copy message to clipboard + show success
+  if (form) {
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name    = form.querySelector('[name="name"]')?.value.trim() || '';
+      const email   = form.querySelector('[name="email"]')?.value.trim() || '';
+      const message = form.querySelector('[name="message"]')?.value.trim() || '';
+      const text = `Name: ${name}\nEmail: ${email}\nMessage:\n${message}`;
+
+      navigator.clipboard?.writeText(text).catch(() => {});
+
+      const formWrap = document.getElementById('modal-form-wrap');
+      if (formWrap) formWrap.style.display = 'none';
+      if (successEl) successEl.classList.add('visible');
+      if (successClose) successClose.focus();
+    });
+  }
+}
+
+/* =========================================================
+   9. LIGHTBOX FOR CASE STUDY IMAGES & DIAGRAMS
    ========================================================= */
 function initLightbox() {
   const modal    = document.getElementById('lightbox');
@@ -226,7 +348,7 @@ function initLightbox() {
     modalImg.src = src;
     modalImg.alt = alt || 'Enlarged project view';
     modal.removeAttribute('hidden');
-    document.body.style.overflow = 'hidden'; // lock scroll
+    scrollLock();
     if (closeBtn) closeBtn.focus();
   }
 
@@ -234,49 +356,32 @@ function initLightbox() {
     modal.setAttribute('hidden', '');
     modalImg.src = '';
     modalImg.alt = '';
-    document.body.style.overflow = '';
+    scrollUnlock();
     if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
       lastActiveElement.focus();
     }
   }
 
-  // Attach to case study images & diagrams
   document.querySelectorAll('.cs-media img, .diagram-figure img').forEach(img => {
     img.style.cursor = 'zoom-in';
     img.setAttribute('tabindex', '0');
     img.setAttribute('role', 'button');
     img.setAttribute('aria-label', `Zoom: ${img.alt || 'project image'}`);
-
     img.addEventListener('click', () => openLightbox(img.src, img.alt));
     img.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openLightbox(img.src, img.alt);
-      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(img.src, img.alt); }
     });
   });
 
-  if (closeBtn) {
-    closeBtn.addEventListener('click', closeLightbox);
-  }
-
-  // Click outside image closes lightbox
-  modal.addEventListener('click', e => {
-    if (e.target === modal) {
-      closeLightbox();
-    }
-  });
-
-  // Escape key closes lightbox
+  if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
+  modal.addEventListener('click', e => { if (e.target === modal) closeLightbox(); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !modal.hasAttribute('hidden')) {
-      closeLightbox();
-    }
+    if (e.key === 'Escape' && !modal.hasAttribute('hidden')) closeLightbox();
   });
 }
 
 /* =========================================================
-   7. SCROLL REVEAL ANIMATIONS
+   10. SCROLL REVEAL — staggered fade-up on enter
    ========================================================= */
 function initScrollReveal() {
   const revealElements = Array.from(document.querySelectorAll('.reveal'));
@@ -288,40 +393,154 @@ function initScrollReveal() {
   }
 
   const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
+    entries.forEach((entry, i) => {
       if (entry.isIntersecting) {
-        entry.target.classList.add('revealed');
+        // Stagger siblings inside same parent
+        const siblings = Array.from(entry.target.parentElement?.querySelectorAll(':scope > .reveal') || []);
+        const idx = siblings.indexOf(entry.target);
+        const delay = Math.min(idx * 60, 240);
+        setTimeout(() => entry.target.classList.add('revealed'), delay);
         observer.unobserve(entry.target);
       }
     });
-  }, {
-    threshold: 0.12,
-    rootMargin: '0px 0px -40px 0px'
-  });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
 
   revealElements.forEach(el => observer.observe(el));
 }
 
 /* =========================================================
-   8. FOOTER DYNAMIC YEAR
+   11. COUNT-UP STATS
+   ========================================================= */
+function initCountUp() {
+  const statNumbers = Array.from(document.querySelectorAll('.stat-number[data-target]'));
+  if (!statNumbers.length) return;
+
+  if (prefersReducedMotion()) {
+    statNumbers.forEach(el => {
+      const suffix = el.dataset.suffix || '';
+      el.textContent = el.dataset.target + suffix;
+    });
+    return;
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const target = parseInt(el.dataset.target, 10);
+      const suffix = el.dataset.suffix || '';
+      const duration = 1000;
+      const start = performance.now();
+
+      function update(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        // ease-out quad
+        const eased = 1 - (1 - progress) * (1 - progress);
+        const current = Math.round(eased * target);
+        el.textContent = current + suffix;
+        if (progress < 1) requestAnimationFrame(update);
+      }
+
+      requestAnimationFrame(update);
+      observer.unobserve(el);
+    });
+  }, { threshold: 0.4 });
+
+  statNumbers.forEach(el => observer.observe(el));
+}
+
+/* =========================================================
+   12. SPRING HOVER ON CARDS & BUTTONS
+   ========================================================= */
+function initSpringHover() {
+  if (prefersReducedMotion()) return;
+
+  // A tiny spring integrator: tension / friction -> smooth hover lift
+  function makeSpring(el, options = {}) {
+    const {
+      tension = 320,
+      friction = 24,
+      maxY = -6,
+      maxScale = 1.03
+    } = options;
+
+    let y = 0, vy = 0;
+    let targetY = 0;
+    let rafId = null;
+
+    function step() {
+      const ay = tension * (targetY - y) - friction * vy;
+      vy += ay / 60;
+      y  += vy / 60;
+
+      el.style.transform = `translateY(${y.toFixed(3)}px)`;
+
+      if (Math.abs(targetY - y) > 0.001 || Math.abs(vy) > 0.001) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        y = targetY; vy = 0;
+        el.style.transform = `translateY(${y.toFixed(3)}px)`;
+        rafId = null;
+      }
+    }
+
+    function start() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(step);
+    }
+
+    return {
+      enter() { targetY = maxY; start(); },
+      leave()  { targetY = 0;    start(); }
+    };
+  }
+
+  // Apply to project cards
+  document.querySelectorAll('.project-card').forEach(card => {
+    const sp = makeSpring(card, { tension: 280, friction: 22, maxY: -6 });
+    card.addEventListener('mouseenter', () => sp.enter());
+    card.addEventListener('mouseleave', () => sp.leave());
+  });
+
+  // Apply to skill groups
+  document.querySelectorAll('.skill-group').forEach(el => {
+    const sp = makeSpring(el, { tension: 300, friction: 24, maxY: -4 });
+    el.addEventListener('mouseenter', () => sp.enter());
+    el.addEventListener('mouseleave', () => sp.leave());
+  });
+
+  // Apply to cert items
+  document.querySelectorAll('.cert-item').forEach(el => {
+    const sp = makeSpring(el, { tension: 300, friction: 24, maxY: -3 });
+    el.addEventListener('mouseenter', () => sp.enter());
+    el.addEventListener('mouseleave', () => sp.leave());
+  });
+}
+
+/* =========================================================
+   13. FOOTER DYNAMIC YEAR
    ========================================================= */
 function initFooterYear() {
   const yearEl = document.getElementById('footer-year');
-  if (yearEl) {
-    yearEl.textContent = new Date().getFullYear();
-  }
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
 }
 
 /* =========================================================
    APPLICATION BOOTSTRAP
    ========================================================= */
 document.addEventListener('DOMContentLoaded', () => {
+  initLoader();
   initTheme();
+  initClock();
   initActiveNav();
   initScrollIndicator();
-  initMobileNav();
+  initNavOverlay();
   initSmoothScroll();
+  initContactModal();
   initLightbox();
   initScrollReveal();
+  initCountUp();
+  initSpringHover();
   initFooterYear();
 });
